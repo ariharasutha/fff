@@ -4,53 +4,117 @@ require_once "db/Database.php";
 
 class User extends Database
 {
-    public function register($name,$age,$mobile,$email,$password)
+    public function register(
+        $name,
+        $age,
+        $mobileNumber,
+        $email,
+        $password
+    )
     {
-        $role = "user";
-    
-        $check = $this->conn->query(
-            "SELECT id FROM user WHERE email='$email'"
-        );
-    
-        if($check->num_rows > 0)
+        try
         {
-            return "Email already exists";
+            $role = "user";
+
+            $emailCheckStatement = $this->conn->prepare(
+                "SELECT id FROM user WHERE email = ?"
+            );
+
+            $emailCheckStatement->bind_param(
+                "s",
+                $email
+            );
+
+            $emailCheckStatement->execute();
+
+            $existingUserResult =
+                $emailCheckStatement->get_result();
+
+            if($existingUserResult->num_rows > 0)
+            {
+                return "Email already exists";
+            }
+
+            $hashedPassword =
+                password_hash(
+                    $password,
+                    PASSWORD_DEFAULT
+                );
+
+            $insertUserStatement =
+                $this->conn->prepare(
+                    "INSERT INTO user
+                    (name,age,mobileno,email,password,role)
+                    VALUES (?,?,?,?,?,?)"
+                );
+
+            $insertUserStatement->bind_param(
+                "sissss",
+                $name,
+                $age,
+                $mobileNumber,
+                $email,
+                $hashedPassword,
+                $role
+            );
+
+            if($insertUserStatement->execute())
+            {
+                return "success";
+            }
+
+            return "Registration Failed";
         }
-    
-        $password = password_hash($password,PASSWORD_DEFAULT);
-    
-        $result = $this->conn->query(
-            "INSERT INTO user
-            (name,age,mobileno,email,password,role)
-            VALUES
-            ('$name','$age','$mobile','$email','$password','$role')"
-        );
-    
-        if($result)
+        catch(Exception $exception)
         {
-            return "success";
+            return $exception->getMessage();
         }
-    
-        return "Registration Failed";
     }
 
-    public function login($email,$password)
+    public function login(
+        $email,
+        $password
+    )
     {
-        $result = $this->conn->query(
-            "SELECT * FROM user WHERE email='$email'"
-        );
-    
-        if($result->num_rows > 0)
+        try
         {
-            $user = $result->fetch_assoc();
-    
-            if(password_verify($password, $user['password']))
+            $loginStatement =
+                $this->conn->prepare(
+                    "SELECT * FROM user WHERE email = ?"
+                );
+
+            $loginStatement->bind_param(
+                "s",
+                $email
+            );
+
+            $loginStatement->execute();
+
+            $userResult =
+                $loginStatement->get_result();
+
+            if($userResult->num_rows > 0)
             {
-                return $user;
+                $loggedInUser =
+                    $userResult->fetch_assoc();
+
+                if(
+                    password_verify(
+                        $password,
+                        $loggedInUser['password']
+                    )
+                )
+                {
+                    return $loggedInUser;
+                }
             }
+
+            return false;
         }
-    
-        return false;
+        catch(Exception $exception)
+        {
+            return false;
+        }
     }
 
     public function getAllUsers()
@@ -60,32 +124,68 @@ class User extends Database
         );
     }
 
-    public function getUserById($id)
+    public function getUserById($userId)
     {
-        $result = $this->conn->query(
-            "SELECT * FROM user WHERE id=$id"
+        $userStatement =
+            $this->conn->prepare(
+                "SELECT * FROM user WHERE id=?"
+            );
+
+        $userStatement->bind_param(
+            "i",
+            $userId
         );
 
-        return $result->fetch_assoc();
+        $userStatement->execute();
+
+        return $userStatement
+                ->get_result()
+                ->fetch_assoc();
     }
 
-    public function updateUser($id,$name,$age,$mobile,$email)
+    public function updateUser(
+        $userId,
+        $name,
+        $age,
+        $mobileNumber,
+        $email
+    )
     {
-        return $this->conn->query(
-            "UPDATE user SET
-             name='$name',
-             age='$age',
-             mobileno='$mobile',
-             email='$email'
-             WHERE id=$id"
+        $updateStatement =
+            $this->conn->prepare(
+                "UPDATE user
+                 SET name=?,
+                     age=?,
+                     mobileno=?,
+                     email=?
+                 WHERE id=?"
+            );
+
+        $updateStatement->bind_param(
+            "sissi",
+            $name,
+            $age,
+            $mobileNumber,
+            $email,
+            $userId
         );
+
+        return $updateStatement->execute();
     }
 
-    public function deleteUser($id)
+    public function deleteUser($userId)
     {
-        return $this->conn->query(
-            "DELETE FROM user WHERE id=$id"
+        $deleteStatement =
+            $this->conn->prepare(
+                "DELETE FROM user WHERE id=?"
+            );
+
+        $deleteStatement->bind_param(
+            "i",
+            $userId
         );
+
+        return $deleteStatement->execute();
     }
 }
 ?>

@@ -1,0 +1,45 @@
+body{
+    margin:0;
+    padding:0;
+    font-family: Arial, sans-serif;
+    background:#f4f4f4;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+}
+
+.payment-box{
+    background:#fff;
+    padding:30px;
+    border-radius:10px;
+    box-shadow:0 0 15px rgba(0,0,0,0.1);
+    text-align:center;
+    width:400px;
+}
+
+.payment-box h2{
+    color:#28a745;
+    margin-bottom:20px;
+}
+
+.payment-box p{
+    font-size:18px;
+    margin:15px 0;
+    color:#333;
+}
+
+.payment-box a{
+    display:inline-block;
+    margin-top:20px;
+    padding:12px 25px;
+    background:#007bff;
+    color:white;
+    text-decoration:none;
+    border-radius:5px;
+    font-weight:bold;
+}
+
+.payment-box a:hover{
+    background:#0056b3;
+}
